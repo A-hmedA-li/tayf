@@ -1,0 +1,748 @@
+[
+  {
+    "id": "table.stock_balances",
+    "label": "Create table \"stock_balances\"",
+    "summary": "Creates table \"stock_balances\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "stock_balances"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"stock_balances\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"stock_balances\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"stock_balances\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"stock_balances\"",
+        "sql": "CREATE TABLE \"public\".\"stock_balances\" (\n  \"batch_number\" text DEFAULT '' NOT NULL,\n  \"bin_id\" int4 NOT NULL,\n  \"expiry_date\" timestamptz(3),\n  \"id\" SERIAL NOT NULL,\n  \"item_id\" int4 NOT NULL,\n  \"quantity\" int4 DEFAULT 0 NOT NULL,\n  \"updated_at\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"stock_balances\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"stock_balances\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"stock_balances\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.stock_movements",
+    "label": "Create table \"stock_movements\"",
+    "summary": "Creates table \"stock_movements\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "stock_movements"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"stock_movements\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"stock_movements\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"stock_movements\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"stock_movements\"",
+        "sql": "CREATE TABLE \"public\".\"stock_movements\" (\n  \"batch_number\" text,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"from_bin_id\" int4,\n  \"id\" SERIAL NOT NULL,\n  \"item_id\" int4 NOT NULL,\n  \"performed_by_id\" int4 NOT NULL,\n  \"quantity\" int4 NOT NULL,\n  \"reason\" text,\n  \"reference\" text,\n  \"serial_number\" text,\n  \"to_bin_id\" int4,\n  \"type\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"stock_movements_type_check_b5bbfbf3\" CHECK (\"type\" IN ('RECEIVE', 'TRANSFER', 'RETURN', 'ADJUSTMENT_IN', 'ADJUSTMENT_OUT', 'DAMAGE_HOLD'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"stock_movements\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"stock_movements\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"stock_movements\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.stock_balances.stock_balances_item_id_bin_id_batch_number_key",
+    "label": "Add unique constraint on \"stock_balances\" (item_id, bin_id, batch_number)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "stock_balances_item_id_bin_id_batch_number_key",
+        "table": "stock_balances"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"stock_balances_item_id_bin_id_batch_number_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "stock_balances_item_id_bin_id_batch_number_key",
+          "public",
+          "\"public\".\"stock_balances\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"stock_balances_item_id_bin_id_batch_number_key\" on \"stock_balances\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"stock_balances_item_id_bin_id_batch_number_key\"",
+        "sql": "ALTER TABLE \"public\".\"stock_balances\" ADD CONSTRAINT \"stock_balances_item_id_bin_id_batch_number_key\" UNIQUE (\"item_id\", \"bin_id\", \"batch_number\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"stock_balances_item_id_bin_id_batch_number_key\" exists on (item_id, bin_id, batch_number)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "stock_balances_item_id_bin_id_batch_number_key",
+          "public",
+          "\"public\".\"stock_balances\"",
+          "u",
+          "[\"item_id\",\"bin_id\",\"batch_number\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.stock_balances.stock_balances_bin_id_idx_a269d99e",
+    "label": "Create index \"stock_balances_bin_id_idx_a269d99e\" on \"stock_balances\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "stock_balances_bin_id_idx_a269d99e",
+        "table": "stock_balances"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"stock_balances_bin_id_idx_a269d99e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"stock_balances_bin_id_idx_a269d99e\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"stock_balances_bin_id_idx_a269d99e\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"stock_balances_bin_id_idx_a269d99e\"",
+        "sql": "CREATE INDEX \"stock_balances_bin_id_idx_a269d99e\" ON \"public\".\"stock_balances\" (\"bin_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"stock_balances_bin_id_idx_a269d99e\" exists on \"stock_balances\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"stock_balances_bin_id_idx_a269d99e\"",
+          "i",
+          "I",
+          "\"public\".\"stock_balances\"",
+          "btree",
+          "[\"bin_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.stock_balances.stock_balances_item_id_idx_4b8ce5fb",
+    "label": "Create index \"stock_balances_item_id_idx_4b8ce5fb\" on \"stock_balances\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "stock_balances_item_id_idx_4b8ce5fb",
+        "table": "stock_balances"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"stock_balances_item_id_idx_4b8ce5fb\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"stock_balances_item_id_idx_4b8ce5fb\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"stock_balances_item_id_idx_4b8ce5fb\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"stock_balances_item_id_idx_4b8ce5fb\"",
+        "sql": "CREATE INDEX \"stock_balances_item_id_idx_4b8ce5fb\" ON \"public\".\"stock_balances\" (\"item_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"stock_balances_item_id_idx_4b8ce5fb\" exists on \"stock_balances\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"stock_balances_item_id_idx_4b8ce5fb\"",
+          "i",
+          "I",
+          "\"public\".\"stock_balances\"",
+          "btree",
+          "[\"item_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.stock_movements.stock_movements_from_bin_id_idx_c2d7eab3",
+    "label": "Create index \"stock_movements_from_bin_id_idx_c2d7eab3\" on \"stock_movements\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "stock_movements_from_bin_id_idx_c2d7eab3",
+        "table": "stock_movements"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"stock_movements_from_bin_id_idx_c2d7eab3\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"stock_movements_from_bin_id_idx_c2d7eab3\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"stock_movements_from_bin_id_idx_c2d7eab3\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"stock_movements_from_bin_id_idx_c2d7eab3\"",
+        "sql": "CREATE INDEX \"stock_movements_from_bin_id_idx_c2d7eab3\" ON \"public\".\"stock_movements\" (\"from_bin_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"stock_movements_from_bin_id_idx_c2d7eab3\" exists on \"stock_movements\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"stock_movements_from_bin_id_idx_c2d7eab3\"",
+          "i",
+          "I",
+          "\"public\".\"stock_movements\"",
+          "btree",
+          "[\"from_bin_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.stock_movements.stock_movements_item_id_idx_4b8ce5fb",
+    "label": "Create index \"stock_movements_item_id_idx_4b8ce5fb\" on \"stock_movements\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "stock_movements_item_id_idx_4b8ce5fb",
+        "table": "stock_movements"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"stock_movements_item_id_idx_4b8ce5fb\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"stock_movements_item_id_idx_4b8ce5fb\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"stock_movements_item_id_idx_4b8ce5fb\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"stock_movements_item_id_idx_4b8ce5fb\"",
+        "sql": "CREATE INDEX \"stock_movements_item_id_idx_4b8ce5fb\" ON \"public\".\"stock_movements\" (\"item_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"stock_movements_item_id_idx_4b8ce5fb\" exists on \"stock_movements\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"stock_movements_item_id_idx_4b8ce5fb\"",
+          "i",
+          "I",
+          "\"public\".\"stock_movements\"",
+          "btree",
+          "[\"item_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.stock_movements.stock_movements_performed_by_id_idx_ab51579b",
+    "label": "Create index \"stock_movements_performed_by_id_idx_ab51579b\" on \"stock_movements\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "stock_movements_performed_by_id_idx_ab51579b",
+        "table": "stock_movements"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"stock_movements_performed_by_id_idx_ab51579b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"stock_movements_performed_by_id_idx_ab51579b\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"stock_movements_performed_by_id_idx_ab51579b\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"stock_movements_performed_by_id_idx_ab51579b\"",
+        "sql": "CREATE INDEX \"stock_movements_performed_by_id_idx_ab51579b\" ON \"public\".\"stock_movements\" (\"performed_by_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"stock_movements_performed_by_id_idx_ab51579b\" exists on \"stock_movements\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"stock_movements_performed_by_id_idx_ab51579b\"",
+          "i",
+          "I",
+          "\"public\".\"stock_movements\"",
+          "btree",
+          "[\"performed_by_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.stock_movements.stock_movements_to_bin_id_idx_e8685e9d",
+    "label": "Create index \"stock_movements_to_bin_id_idx_e8685e9d\" on \"stock_movements\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "stock_movements_to_bin_id_idx_e8685e9d",
+        "table": "stock_movements"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"stock_movements_to_bin_id_idx_e8685e9d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"stock_movements_to_bin_id_idx_e8685e9d\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"stock_movements_to_bin_id_idx_e8685e9d\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"stock_movements_to_bin_id_idx_e8685e9d\"",
+        "sql": "CREATE INDEX \"stock_movements_to_bin_id_idx_e8685e9d\" ON \"public\".\"stock_movements\" (\"to_bin_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"stock_movements_to_bin_id_idx_e8685e9d\" exists on \"stock_movements\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"stock_movements_to_bin_id_idx_e8685e9d\"",
+          "i",
+          "I",
+          "\"public\".\"stock_movements\"",
+          "btree",
+          "[\"to_bin_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.stock_balances.stock_balances_bin_id_fkey",
+    "label": "Add foreign key \"stock_balances_bin_id_fkey\" on \"stock_balances\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "stock_balances_bin_id_fkey",
+        "table": "stock_balances"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"stock_balances_bin_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "stock_balances_bin_id_fkey",
+          "public",
+          "\"public\".\"stock_balances\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"stock_balances_bin_id_fkey\" on \"stock_balances\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"stock_balances_bin_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"stock_balances\"\nADD CONSTRAINT \"stock_balances_bin_id_fkey\"\nFOREIGN KEY (\"bin_id\")\nREFERENCES \"public\".\"bins\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"stock_balances_bin_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "stock_balances_bin_id_fkey",
+          "public",
+          "\"public\".\"stock_balances\"",
+          "f",
+          "[\"bin_id\"]",
+          "\"public\".\"bins\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.stock_balances.stock_balances_item_id_fkey",
+    "label": "Add foreign key \"stock_balances_item_id_fkey\" on \"stock_balances\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "stock_balances_item_id_fkey",
+        "table": "stock_balances"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"stock_balances_item_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "stock_balances_item_id_fkey",
+          "public",
+          "\"public\".\"stock_balances\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"stock_balances_item_id_fkey\" on \"stock_balances\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"stock_balances_item_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"stock_balances\"\nADD CONSTRAINT \"stock_balances_item_id_fkey\"\nFOREIGN KEY (\"item_id\")\nREFERENCES \"public\".\"items\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"stock_balances_item_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "stock_balances_item_id_fkey",
+          "public",
+          "\"public\".\"stock_balances\"",
+          "f",
+          "[\"item_id\"]",
+          "\"public\".\"items\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.stock_movements.stock_movements_from_bin_id_fkey",
+    "label": "Add foreign key \"stock_movements_from_bin_id_fkey\" on \"stock_movements\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "stock_movements_from_bin_id_fkey",
+        "table": "stock_movements"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"stock_movements_from_bin_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "stock_movements_from_bin_id_fkey",
+          "public",
+          "\"public\".\"stock_movements\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"stock_movements_from_bin_id_fkey\" on \"stock_movements\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"stock_movements_from_bin_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"stock_movements\"\nADD CONSTRAINT \"stock_movements_from_bin_id_fkey\"\nFOREIGN KEY (\"from_bin_id\")\nREFERENCES \"public\".\"bins\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"stock_movements_from_bin_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "stock_movements_from_bin_id_fkey",
+          "public",
+          "\"public\".\"stock_movements\"",
+          "f",
+          "[\"from_bin_id\"]",
+          "\"public\".\"bins\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.stock_movements.stock_movements_item_id_fkey",
+    "label": "Add foreign key \"stock_movements_item_id_fkey\" on \"stock_movements\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "stock_movements_item_id_fkey",
+        "table": "stock_movements"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"stock_movements_item_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "stock_movements_item_id_fkey",
+          "public",
+          "\"public\".\"stock_movements\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"stock_movements_item_id_fkey\" on \"stock_movements\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"stock_movements_item_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"stock_movements\"\nADD CONSTRAINT \"stock_movements_item_id_fkey\"\nFOREIGN KEY (\"item_id\")\nREFERENCES \"public\".\"items\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"stock_movements_item_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "stock_movements_item_id_fkey",
+          "public",
+          "\"public\".\"stock_movements\"",
+          "f",
+          "[\"item_id\"]",
+          "\"public\".\"items\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.stock_movements.stock_movements_performed_by_id_fkey",
+    "label": "Add foreign key \"stock_movements_performed_by_id_fkey\" on \"stock_movements\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "stock_movements_performed_by_id_fkey",
+        "table": "stock_movements"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"stock_movements_performed_by_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "stock_movements_performed_by_id_fkey",
+          "public",
+          "\"public\".\"stock_movements\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"stock_movements_performed_by_id_fkey\" on \"stock_movements\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"stock_movements_performed_by_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"stock_movements\"\nADD CONSTRAINT \"stock_movements_performed_by_id_fkey\"\nFOREIGN KEY (\"performed_by_id\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"stock_movements_performed_by_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "stock_movements_performed_by_id_fkey",
+          "public",
+          "\"public\".\"stock_movements\"",
+          "f",
+          "[\"performed_by_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.stock_movements.stock_movements_to_bin_id_fkey",
+    "label": "Add foreign key \"stock_movements_to_bin_id_fkey\" on \"stock_movements\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "stock_movements_to_bin_id_fkey",
+        "table": "stock_movements"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"stock_movements_to_bin_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "stock_movements_to_bin_id_fkey",
+          "public",
+          "\"public\".\"stock_movements\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"stock_movements_to_bin_id_fkey\" on \"stock_movements\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"stock_movements_to_bin_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"stock_movements\"\nADD CONSTRAINT \"stock_movements_to_bin_id_fkey\"\nFOREIGN KEY (\"to_bin_id\")\nREFERENCES \"public\".\"bins\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"stock_movements_to_bin_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "stock_movements_to_bin_id_fkey",
+          "public",
+          "\"public\".\"stock_movements\"",
+          "f",
+          "[\"to_bin_id\"]",
+          "\"public\".\"bins\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  }
+]

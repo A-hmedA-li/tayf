@@ -1,0 +1,690 @@
+[
+  {
+    "id": "table.bins",
+    "label": "Create table \"bins\"",
+    "summary": "Creates table \"bins\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "bins"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"bins\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"bins\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"bins\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"bins\"",
+        "sql": "CREATE TABLE \"public\".\"bins\" (\n  \"aisle\" text NOT NULL,\n  \"bin_label\" text NOT NULL,\n  \"code\" text NOT NULL,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"is_active\" bool DEFAULT true NOT NULL,\n  \"shelf\" text NOT NULL,\n  \"type\" text DEFAULT 'AVAILABLE' NOT NULL,\n  \"updated_at\" timestamptz(3) NOT NULL,\n  \"warehouse_id\" int4 NOT NULL,\n  \"zone\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"bins_type_check_936475e1\" CHECK (\"type\" IN ('AVAILABLE', 'HOLD_INSPECTION', 'DAMAGED', 'REJECTED'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"bins\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"bins\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"bins\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.items",
+    "label": "Create table \"items\"",
+    "summary": "Creates table \"items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"items\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"items\"",
+        "sql": "CREATE TABLE \"public\".\"items\" (\n  \"barcode\" text NOT NULL,\n  \"category\" text,\n  \"cost_price\" float8,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"description\" text,\n  \"id\" SERIAL NOT NULL,\n  \"image_path\" text,\n  \"is_active\" bool DEFAULT true NOT NULL,\n  \"merchant_id\" int4 NOT NULL,\n  \"name\" text NOT NULL,\n  \"reference_price\" float8,\n  \"requires_expiry\" bool DEFAULT false NOT NULL,\n  \"sku\" text NOT NULL,\n  \"tracking_level\" text DEFAULT 'SKU' NOT NULL,\n  \"unit\" text DEFAULT 'piece' NOT NULL,\n  \"updated_at\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"items_tracking_level_check_f508adf8\" CHECK (\"tracking_level\" IN ('SKU', 'BATCH', 'SERIAL'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"items\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"items\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"items\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.merchants",
+    "label": "Create table \"merchants\"",
+    "summary": "Creates table \"merchants\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "merchants"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"merchants\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"merchants\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"merchants\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"merchants\"",
+        "sql": "CREATE TABLE \"public\".\"merchants\" (\n  \"address\" text,\n  \"business_name\" text NOT NULL,\n  \"contact_name\" text,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"is_active\" bool DEFAULT true NOT NULL,\n  \"phone\" text,\n  \"updated_at\" timestamptz(3) NOT NULL,\n  \"user_id\" int4,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"merchants\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"merchants\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"merchants\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.warehouses",
+    "label": "Create table \"warehouses\"",
+    "summary": "Creates table \"warehouses\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "warehouses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"warehouses\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"warehouses\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"warehouses\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"warehouses\"",
+        "sql": "CREATE TABLE \"public\".\"warehouses\" (\n  \"address\" text,\n  \"code\" text NOT NULL,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"is_active\" bool DEFAULT true NOT NULL,\n  \"name\" text NOT NULL,\n  \"updated_at\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"warehouses\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"warehouses\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"warehouses\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.bins.bins_code_key",
+    "label": "Add unique constraint on \"bins\" (code)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "bins_code_key",
+        "table": "bins"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"bins_code_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "bins_code_key",
+          "public",
+          "\"public\".\"bins\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"bins_code_key\" on \"bins\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"bins_code_key\"",
+        "sql": "ALTER TABLE \"public\".\"bins\" ADD CONSTRAINT \"bins_code_key\" UNIQUE (\"code\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"bins_code_key\" exists on (code)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "bins_code_key",
+          "public",
+          "\"public\".\"bins\"",
+          "u",
+          "[\"code\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.items.items_barcode_key",
+    "label": "Add unique constraint on \"items\" (barcode)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "items_barcode_key",
+        "table": "items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"items_barcode_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "items_barcode_key",
+          "public",
+          "\"public\".\"items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"items_barcode_key\" on \"items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"items_barcode_key\"",
+        "sql": "ALTER TABLE \"public\".\"items\" ADD CONSTRAINT \"items_barcode_key\" UNIQUE (\"barcode\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"items_barcode_key\" exists on (barcode)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "items_barcode_key",
+          "public",
+          "\"public\".\"items\"",
+          "u",
+          "[\"barcode\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.items.items_sku_key",
+    "label": "Add unique constraint on \"items\" (sku)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "items_sku_key",
+        "table": "items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"items_sku_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "items_sku_key",
+          "public",
+          "\"public\".\"items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"items_sku_key\" on \"items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"items_sku_key\"",
+        "sql": "ALTER TABLE \"public\".\"items\" ADD CONSTRAINT \"items_sku_key\" UNIQUE (\"sku\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"items_sku_key\" exists on (sku)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "items_sku_key",
+          "public",
+          "\"public\".\"items\"",
+          "u",
+          "[\"sku\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.merchants.merchants_user_id_key",
+    "label": "Add unique constraint on \"merchants\" (user_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "merchants_user_id_key",
+        "table": "merchants"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"merchants_user_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "merchants_user_id_key",
+          "public",
+          "\"public\".\"merchants\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"merchants_user_id_key\" on \"merchants\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"merchants_user_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"merchants\" ADD CONSTRAINT \"merchants_user_id_key\" UNIQUE (\"user_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"merchants_user_id_key\" exists on (user_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "merchants_user_id_key",
+          "public",
+          "\"public\".\"merchants\"",
+          "u",
+          "[\"user_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.warehouses.warehouses_code_key",
+    "label": "Add unique constraint on \"warehouses\" (code)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "warehouses_code_key",
+        "table": "warehouses"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"warehouses_code_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "warehouses_code_key",
+          "public",
+          "\"public\".\"warehouses\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"warehouses_code_key\" on \"warehouses\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"warehouses_code_key\"",
+        "sql": "ALTER TABLE \"public\".\"warehouses\" ADD CONSTRAINT \"warehouses_code_key\" UNIQUE (\"code\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"warehouses_code_key\" exists on (code)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "warehouses_code_key",
+          "public",
+          "\"public\".\"warehouses\"",
+          "u",
+          "[\"code\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.bins.bins_warehouse_id_idx_ead2e837",
+    "label": "Create index \"bins_warehouse_id_idx_ead2e837\" on \"bins\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "bins_warehouse_id_idx_ead2e837",
+        "table": "bins"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"bins_warehouse_id_idx_ead2e837\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"bins_warehouse_id_idx_ead2e837\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"bins_warehouse_id_idx_ead2e837\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"bins_warehouse_id_idx_ead2e837\"",
+        "sql": "CREATE INDEX \"bins_warehouse_id_idx_ead2e837\" ON \"public\".\"bins\" (\"warehouse_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"bins_warehouse_id_idx_ead2e837\" exists on \"bins\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"bins_warehouse_id_idx_ead2e837\"",
+          "i",
+          "I",
+          "\"public\".\"bins\"",
+          "btree",
+          "[\"warehouse_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.items.items_merchant_id_idx_92be5ce7",
+    "label": "Create index \"items_merchant_id_idx_92be5ce7\" on \"items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "items_merchant_id_idx_92be5ce7",
+        "table": "items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"items_merchant_id_idx_92be5ce7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"items_merchant_id_idx_92be5ce7\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"items_merchant_id_idx_92be5ce7\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"items_merchant_id_idx_92be5ce7\"",
+        "sql": "CREATE INDEX \"items_merchant_id_idx_92be5ce7\" ON \"public\".\"items\" (\"merchant_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"items_merchant_id_idx_92be5ce7\" exists on \"items\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"items_merchant_id_idx_92be5ce7\"",
+          "i",
+          "I",
+          "\"public\".\"items\"",
+          "btree",
+          "[\"merchant_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.bins.bins_warehouse_id_fkey",
+    "label": "Add foreign key \"bins_warehouse_id_fkey\" on \"bins\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "bins_warehouse_id_fkey",
+        "table": "bins"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"bins_warehouse_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "bins_warehouse_id_fkey",
+          "public",
+          "\"public\".\"bins\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"bins_warehouse_id_fkey\" on \"bins\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"bins_warehouse_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"bins\"\nADD CONSTRAINT \"bins_warehouse_id_fkey\"\nFOREIGN KEY (\"warehouse_id\")\nREFERENCES \"public\".\"warehouses\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"bins_warehouse_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "bins_warehouse_id_fkey",
+          "public",
+          "\"public\".\"bins\"",
+          "f",
+          "[\"warehouse_id\"]",
+          "\"public\".\"warehouses\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.items.items_merchant_id_fkey",
+    "label": "Add foreign key \"items_merchant_id_fkey\" on \"items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "items_merchant_id_fkey",
+        "table": "items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"items_merchant_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "items_merchant_id_fkey",
+          "public",
+          "\"public\".\"items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"items_merchant_id_fkey\" on \"items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"items_merchant_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"items\"\nADD CONSTRAINT \"items_merchant_id_fkey\"\nFOREIGN KEY (\"merchant_id\")\nREFERENCES \"public\".\"merchants\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"items_merchant_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "items_merchant_id_fkey",
+          "public",
+          "\"public\".\"items\"",
+          "f",
+          "[\"merchant_id\"]",
+          "\"public\".\"merchants\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.merchants.merchants_user_id_fkey",
+    "label": "Add foreign key \"merchants_user_id_fkey\" on \"merchants\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "merchants_user_id_fkey",
+        "table": "merchants"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"merchants_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "merchants_user_id_fkey",
+          "public",
+          "\"public\".\"merchants\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"merchants_user_id_fkey\" on \"merchants\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"merchants_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"merchants\"\nADD CONSTRAINT \"merchants_user_id_fkey\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"merchants_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "merchants_user_id_fkey",
+          "public",
+          "\"public\".\"merchants\"",
+          "f",
+          "[\"user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  }
+]

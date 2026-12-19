@@ -1,0 +1,352 @@
+// use prisma-8
+enum Role {
+  ADMIN
+  WAREHOUSE_MANAGER
+  WAREHOUSE_STAFF
+  MERCHANT
+  COURIER
+  ACCOUNTANT
+  AUDITOR
+}
+
+enum OrderStatus {
+  NEW
+  RESERVED
+  PICKING
+  READY
+  WITH_COURIER
+  DELIVERED
+  FAILED
+  RETURNED
+  CANCELLED
+}
+
+enum BinType {
+  AVAILABLE
+  HOLD_INSPECTION
+  DAMAGED
+  REJECTED
+}
+
+enum TrackingLevel {
+  SKU
+  BATCH
+  SERIAL
+}
+
+enum MovementType {
+  RECEIVE
+  TRANSFER
+  PICK
+  RETURN
+  ADJUSTMENT_IN
+  ADJUSTMENT_OUT
+  DAMAGE_HOLD
+}
+
+enum StockCountStatus {
+  OPEN
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+enum IncidentStatus {
+  NEW
+  UNDER_REVIEW
+  RESOLVED
+  CLOSED
+}
+
+enum IncidentType {
+  SHORTAGE
+  DAMAGE
+  TAMPERING
+  OTHER
+}
+
+enum CodStatus {
+  COLLECTED
+  SETTLED
+}
+
+enum LedgerType {
+  COD_CREDIT
+  STORAGE_FEE
+  HANDLING_FEE
+  DELIVERY_FEE
+  COMMISSION
+  ADJUSTMENT
+  PAYOUT
+}
+
+
+namespace public {
+  model User {
+    id           Int       @id @default(autoincrement())
+    name         String
+    email        String    @unique
+    passwordHash String    @map("password_hash")
+    movements    StockMovement[]
+    role         Role      @default(WAREHOUSE_STAFF)
+    isActive     Boolean   @default(true) @map("is_active")
+    createdAt    DateTime  @default(now()) @map("created_at")
+    updatedAt    DateTime  @onCreate(now()) @onUpdate(now()) @map("updated_at")
+    merchant     Merchant?
+    countsCreated     StockCount[] @relation("CountCreatedBy")
+    countsApproved    StockCount[] @relation("CountApprovedBy")
+    incidentsReported Incident[]   @relation("IncidentReportedBy")
+    incidentsClosed   Incident[]   @relation("IncidentClosedBy")
+    courierOrders     Order[]      @relation("OrderCourier")
+    codRecords       CodRecord[]           @relation("CodCourier")
+    codSettled       CodRecord[]           @relation("CodSettledBy")
+    ledgerEntries    MerchantLedgerEntry[] @relation("LedgerCreatedBy")
+    @@map("users")
+  }
+
+  model Merchant {
+    id           Int      @id @default(autoincrement())
+    userId       Int?     @unique @map("user_id")
+    user         User?    @relation(fields: [userId], references: [id])
+    businessName String   @map("business_name")
+    contactName  String?  @map("contact_name")
+    phone        String?
+    address      String?
+    isActive     Boolean  @default(true) @map("is_active")
+    createdAt    DateTime @default(now()) @map("created_at")
+    updatedAt    DateTime @onCreate(now()) @onUpdate(now()) @map("updated_at")
+    items        Item[]
+    orders       Order[]
+    ledgerEntries MerchantLedgerEntry[]
+
+    @@map("merchants")
+  }
+
+  model Warehouse {
+    id        Int      @id @default(autoincrement())
+    name      String
+    code      String   @unique
+    address   String?
+    isActive  Boolean  @default(true) @map("is_active")
+    createdAt DateTime @default(now()) @map("created_at")
+    updatedAt DateTime @onCreate(now()) @onUpdate(now()) @map("updated_at")
+    bins      Bin[]
+    stockCounts StockCount[]
+
+    @@map("warehouses")
+  }
+
+  model Bin {
+    id          Int       @id @default(autoincrement())
+    warehouseId Int       @map("warehouse_id")
+    warehouse   Warehouse @relation(fields: [warehouseId], references: [id])
+    code        String    @unique
+    balances      StockBalance[]
+    movementsFrom StockMovement[] @relation("FromBin")
+    movementsTo   StockMovement[] @relation("ToBin")
+    zone        String
+    aisle       String
+    shelf       String
+    binLabel    String    @map("bin_label")
+    type        BinType   @default(AVAILABLE)
+    isActive    Boolean   @default(true) @map("is_active")
+    createdAt   DateTime  @default(now()) @map("created_at")
+    updatedAt   DateTime  @onCreate(now()) @onUpdate(now()) @map("updated_at")
+    countLines StockCountLine[]
+    incidents  Incident[]
+    @@map("bins")
+  }
+
+  model Item {
+    id             Int           @id @default(autoincrement())
+    merchantId     Int           @map("merchant_id")
+    merchant       Merchant      @relation(fields: [merchantId], references: [id])
+    sku            String        @unique
+    barcode        String        @unique
+    name           String
+    balances  StockBalance[]
+    movements StockMovement[]
+    description    String?
+    category       String?
+    unit           String        @default("piece")
+    trackingLevel  TrackingLevel @default(SKU) @map("tracking_level")
+    requiresExpiry Boolean       @default(false) @map("requires_expiry")
+    referencePrice Float?        @map("reference_price")
+    costPrice      Float?        @map("cost_price")
+    imagePath      String?       @map("image_path")
+    isActive       Boolean       @default(true) @map("is_active")
+    createdAt      DateTime      @default(now()) @map("created_at")
+    updatedAt      DateTime      @onCreate(now()) @onUpdate(now()) @map("updated_at")
+    orderItems OrderItem[]
+
+    @@map("items")
+  }
+
+  model StockBalance {
+    id          Int       @id @default(autoincrement())
+    itemId      Int       @map("item_id")
+    item        Item      @relation(fields: [itemId], references: [id])
+    binId       Int       @map("bin_id")
+    bin         Bin       @relation(fields: [binId], references: [id])
+    batchNumber String    @default("") @map("batch_number")
+    expiryDate  DateTime? @map("expiry_date")
+    quantity    Int       @default(0)
+    updatedAt   DateTime  @onCreate(now()) @onUpdate(now()) @map("updated_at")
+    reservedQty Int       @default(0) @map("reserved_qty")
+
+    @@unique([itemId, binId, batchNumber])
+    @@map("stock_balances")
+  }
+
+  model StockMovement {
+    id            Int          @id @default(autoincrement())
+    type          MovementType
+    itemId        Int          @map("item_id")
+    item          Item         @relation(fields: [itemId], references: [id])
+    fromBinId     Int?         @map("from_bin_id")
+    fromBin       Bin?         @relation("FromBin", fields: [fromBinId], references: [id])
+    toBinId       Int?         @map("to_bin_id")
+    toBin         Bin?         @relation("ToBin", fields: [toBinId], references: [id])
+    quantity      Int
+    batchNumber   String?      @map("batch_number")
+    serialNumber  String?      @map("serial_number")
+    reason        String?
+    reference     String?
+    performedById Int          @map("performed_by_id")
+    performedBy   User         @relation(fields: [performedById], references: [id])
+    createdAt     DateTime     @default(now()) @map("created_at")
+
+    @@map("stock_movements")
+  }
+
+  model StockCount {
+    id           Int              @id @default(autoincrement())
+    warehouseId  Int              @map("warehouse_id")
+    warehouse    Warehouse        @relation(fields: [warehouseId], references: [id])
+    status       StockCountStatus @default(OPEN)
+    notes        String?
+    createdById  Int              @map("created_by_id")
+    createdBy    User             @relation("CountCreatedBy", fields: [createdById], references: [id])
+    approvedById Int?             @map("approved_by_id")
+    approvedBy   User?            @relation("CountApprovedBy", fields: [approvedById], references: [id])
+    approvedAt   DateTime?        @map("approved_at")
+    createdAt    DateTime         @default(now()) @map("created_at")
+    updatedAt    DateTime         @onCreate(now()) @onUpdate(now()) @map("updated_at")
+    lines        StockCountLine[]
+
+    @@map("stock_counts")
+  }
+
+  model StockCountLine {
+    id           Int        @id @default(autoincrement())
+    stockCountId Int        @map("stock_count_id")
+    stockCount   StockCount @relation(fields: [stockCountId], references: [id])
+    itemId       Int        @map("item_id")
+    item         Item       @relation(fields: [itemId], references: [id])
+    binId        Int        @map("bin_id")
+    bin          Bin        @relation(fields: [binId], references: [id])
+    batchNumber  String     @default("") @map("batch_number")
+    expectedQty  Int        @map("expected_qty")
+    countedQty   Int?       @map("counted_qty")
+    variance     Int?
+    createdAt    DateTime   @default(now()) @map("created_at")
+
+    @@unique([stockCountId, itemId, binId, batchNumber])
+    @@map("stock_count_lines")
+  }
+
+  model Incident {
+    id             Int            @id @default(autoincrement())
+    type           IncidentType
+    status         IncidentStatus @default(NEW)
+    itemId         Int            @map("item_id")
+    item           Item           @relation(fields: [itemId], references: [id])
+    binId          Int?           @map("bin_id")
+    bin            Bin?           @relation(fields: [binId], references: [id])
+    quantity       Int
+    estimatedValue Float?         @map("estimated_value")
+    description    String
+    resolution     String?
+    reportedById   Int            @map("reported_by_id")
+    reportedBy     User           @relation("IncidentReportedBy", fields: [reportedById], references: [id])
+    closedById     Int?           @map("closed_by_id")
+    closedBy       User?          @relation("IncidentClosedBy", fields: [closedById], references: [id])
+    closedAt       DateTime?      @map("closed_at")
+    createdAt      DateTime       @default(now()) @map("created_at")
+    updatedAt      DateTime       @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+    @@map("incidents")
+  }
+
+model Order {
+    id              Int         @id @default(autoincrement())
+    orderNumber     String      @unique @map("order_number")
+    merchantId      Int         @map("merchant_id")
+    merchant        Merchant    @relation(fields: [merchantId], references: [id])
+    customerName    String      @map("customer_name")
+    customerPhone   String      @map("customer_phone")
+    deliveryAddress String      @map("delivery_address")
+    codAmount       Float       @default(0) @map("cod_amount")
+    status          OrderStatus @default(NEW)
+    courierId       Int?        @map("courier_id")
+    courier         User?       @relation("OrderCourier", fields: [courierId], references: [id])
+    parcelCode      String?     @unique @map("parcel_code")
+    failureReason   String?     @map("failure_reason")
+    deliveryProof   String?     @map("delivery_proof")
+    reservedAt      DateTime?   @map("reserved_at")
+    packedAt        DateTime?   @map("packed_at")
+    handedOverAt    DateTime?   @map("handed_over_at")
+    deliveredAt     DateTime?   @map("delivered_at")
+    createdAt       DateTime    @default(now()) @map("created_at")
+    updatedAt       DateTime    @onCreate(now()) @onUpdate(now()) @map("updated_at")
+    lines           OrderItem[]
+    codRecord     CodRecord?
+    ledgerEntries MerchantLedgerEntry[]
+
+    @@map("orders")
+  }
+
+  model OrderItem {
+    id       Int   @id @default(autoincrement())
+    orderId  Int   @map("order_id")
+    order    Order @relation(fields: [orderId], references: [id])
+    itemId   Int   @map("item_id")
+    item     Item  @relation(fields: [itemId], references: [id])
+    quantity Int
+
+    @@map("order_items")
+  }
+  model CodRecord {
+    id          Int       @id @default(autoincrement())
+    orderId     Int       @unique @map("order_id")
+    order       Order     @relation(fields: [orderId], references: [id])
+    courierId   Int       @map("courier_id")
+    courier     User      @relation("CodCourier", fields: [courierId], references: [id])
+    amount      Float
+    status      CodStatus @default(COLLECTED)
+    collectedAt DateTime  @default(now()) @map("collected_at")
+    settledById Int?      @map("settled_by_id")
+    settledBy   User?     @relation("CodSettledBy", fields: [settledById], references: [id])
+    settledAt   DateTime? @map("settled_at")
+    notes       String?
+
+    @@map("cod_records")
+  }
+
+  model MerchantLedgerEntry {
+    id          Int        @id @default(autoincrement())
+    merchantId  Int        @map("merchant_id")
+    merchant    Merchant   @relation(fields: [merchantId], references: [id])
+    orderId     Int?       @map("order_id")
+    order       Order?     @relation(fields: [orderId], references: [id])
+    type        LedgerType
+    amount      Float
+    description String
+    createdById Int        @map("created_by_id")
+    createdBy   User       @relation("LedgerCreatedBy", fields: [createdById], references: [id])
+    createdAt   DateTime   @default(now()) @map("created_at")
+
+    @@map("merchant_ledger_entries")
+  }
+  
+}
